@@ -66,7 +66,7 @@ smart_legal_manager/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/smart-legal-manager.git
+git clone https://github.com/Vishal01z/smart-legal-manager.git
 cd smart-legal-manager
 ```
 
@@ -285,5 +285,5 @@ python manage.py test documents -v 2
 
 ## 👤 Author
 
-**Edan**
+**Vishal Kumar**
 Built for Smart Legal Document Manager — Company Shortlist Assignment
