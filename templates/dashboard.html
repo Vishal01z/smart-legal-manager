@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Legal Document Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Georgia',serif;background:#f5f5f0;min-height:100vh;color:#1a1a1a}
+.app{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:240px;background:#fff;border-right:1px solid #e8e8e2;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:10}
+.logo{padding:24px 20px 16px;border-bottom:1px solid #e8e8e2}
+.logo-title{font-size:15px;font-weight:600;color:#1a1a1a;letter-spacing:-0.3px}
+.logo-sub{font-size:11px;color:#888;margin-top:3px}
+.nav{padding:12px 0;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;color:#666;border-left:2px solid transparent;transition:all 0.15s;text-decoration:none}
+.nav-item:hover{color:#1a1a1a;background:#f8f8f4}
+.nav-item.active{color:#1a1a1a;background:#f0f0e8;border-left:2px solid #185FA5;font-weight:600}
+.sidebar-footer{padding:16px 20px;border-top:1px solid #e8e8e2;font-size:11px;color:#aaa}
+
+/* Main */
+.main{margin-left:240px;flex:1;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid #e8e8e2;padding:0 28px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.topbar-title{font-size:15px;font-weight:600;color:#1a1a1a}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.api-badge{background:#E6F1FB;color:#185FA5;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.content{padding:28px}
+.page{display:none}
+.page.active{display:block}
+
+/* Stat Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:#fff;border:1px solid #e8e8e2;border-radius:10px;padding:18px}
+.stat-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.stat-value{font-size:26px;font-weight:600;color:#1a1a1a}
+.stat-sub{font-size:11px;color:#aaa;margin-top:4px}
+
+/* Card */
+.card{background:#fff;border-radius:12px;border:1px solid #e8e8e2;padding:22px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card-title{font-size:14px;font-weight:600;color:#1a1a1a}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid #d8d8d0;background:#fff;color:#1a1a1a;transition:all 0.15s;font-family:inherit}
+.btn:hover{background:#f8f8f4;border-color:#bbb}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn-primary:hover{background:#0C447C;border-color:#0C447C}
+.btn-success{background:#3B6D11;color:#fff;border-color:#3B6D11}
+.btn-success:hover{background:#27500A}
+.btn-danger{background:#fff;color:#A32D2D;border-color:#f0c0c0}
+.btn-danger:hover{background:#FCEBEB}
+.btn-sm{padding:5px 11px;font-size:12px}
+
+/* Doc rows */
+.doc-row{display:flex;align-items:center;padding:13px 0;border-bottom:1px solid #f0f0e8;gap:14px}
+.doc-row:last-child{border-bottom:none}
+.doc-icon{width:34px;height:34px;background:#E6F1FB;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;color:#185FA5}
+.doc-info{flex:1;min-width:0}
+.doc-title{font-size:13px;font-weight:600;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-meta{font-size:11px;color:#999;margin-top:2px}
+.doc-actions{display:flex;gap:6px;flex-shrink:0}
+.version-pill{background:#EAF3DE;color:#3B6D11;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500;flex-shrink:0}
+
+/* Forms */
+.form-group{margin-bottom:18px}
+.form-label{font-size:12px;color:#555;margin-bottom:6px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:0.3px}
+.form-input{width:100%;padding:9px 13px;border:1px solid #d8d8d0;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a;resize:vertical;font-family:inherit;transition:border 0.15s}
+.form-input:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 3px rgba(24,95,165,0.08)}
+textarea.form-input{min-height:130px;line-height:1.6}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* Diff */
+.diff-box{border:1px solid #e8e8e2;border-radius:10px;overflow:hidden;margin-top:16px}
+.diff-header{background:#f8f8f4;padding:12px 16px;border-bottom:1px solid #e8e8e2;display:flex;align-items:center;justify-content:space-between}
+.diff-body{padding:16px}
+.diff-added{background:#EAF3DE;border-left:3px solid #3B6D11;padding:7px 12px;font-size:12px;border-radius:0 4px 4px 0;margin:3px 0;color:#27500A;font-family:'Courier New',monospace}
+.diff-removed{background:#FCEBEB;border-left:3px solid #A32D2D;padding:7px 12px;font-size:12px;border-radius:0 4px 4px 0;margin:3px 0;color:#791F1F;font-family:'Courier New',monospace}
+.diff-modified-from{background:#FEF4E8;border-left:3px solid #BA7517;padding:7px 12px;font-size:12px;border-radius:0 4px 4px 0;margin:2px 0;color:#633806;font-family:'Courier New',monospace}
+.diff-modified-to{background:#FAEEDA;border-left:3px solid #EF9F27;padding:7px 12px;font-size:12px;border-radius:0 4px 4px 0;margin:2px 0 6px;color:#633806;font-family:'Courier New',monospace}
+.diff-unchanged{padding:5px 12px;font-size:12px;color:#aaa;font-family:'Courier New',monospace}
+.diff-summary{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.diff-tag{padding:4px 14px;border-radius:20px;font-size:12px;font-weight:500}
+
+/* Version list */
+.ver-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #f0f0e8}
+.ver-row:last-child{border-bottom:none}
+.ver-num{width:30px;height:30px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#185FA5;flex-shrink:0}
+.ver-info{flex:1}
+.ver-title{font-size:13px;font-weight:600;color:#1a1a1a}
+.ver-meta{font-size:11px;color:#999;margin-top:2px}
+.ver-preview{font-size:11px;color:#666;margin-top:4px;font-family:'Courier New',monospace;background:#f8f8f4;padding:5px 8px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Notifications */
+.notif-item{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid #f0f0e8}
+.notif-item:last-child{border-bottom:none}
+.notif-dot{width:9px;height:9px;border-radius:50%;background:#185FA5;margin-top:4px;flex-shrink:0}
+.notif-dot.skipped{background:#ccc}
+.notif-text{font-size:13px;color:#1a1a1a;line-height:1.5}
+.notif-time{font-size:11px;color:#aaa;margin-top:3px}
+.notif-badge{font-size:11px;padding:2px 8px;border-radius:20px;margin-left:8px}
+.notif-sent{background:#EAF3DE;color:#3B6D11}
+.notif-skip{background:#f0f0e8;color:#888}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#185FA5;color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;z-index:1000;opacity:0;transform:translateY(10px);transition:all 0.25s;pointer-events:none;font-family:inherit}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* Empty */
+.empty{text-align:center;padding:40px 20px;color:#aaa;font-size:13px}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.35);z-index:50;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:28px;width:480px;max-width:90vw;border:1px solid #e8e8e2}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:20px}
+.modal-footer{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:1px solid #e8e8e2;margin-bottom:20px}
+.tab{padding:10px 18px;font-size:13px;cursor:pointer;color:#888;border-bottom:2px solid transparent;transition:all 0.15s;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:#1a1a1a}
+.tab.active{color:#185FA5;border-bottom:2px solid #185FA5;font-weight:600}
+
+hr.sep{border:none;border-top:1px solid #f0f0e8;margin:20px 0}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .two-col,.three-col{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-title">⚖ Legal Doc Manager</div>
+    <div class="logo-sub">Smart Version Control System</div>
+  </div>
+  <nav class="nav">
+    <a class="nav-item active" onclick="showPage('dashboard')">📊 &nbsp;Dashboard</a>
+    <a class="nav-item" onclick="showPage('documents')">📁 &nbsp;All Documents</a>
+    <a class="nav-item" onclick="showPage('create')">➕ &nbsp;New Document</a>
+    <a class="nav-item" onclick="showPage('versions')">📋 &nbsp;Version History</a>
+    <a class="nav-item" onclick="showPage('compare')">🔍 &nbsp;Compare Versions</a>
+    <a class="nav-item" onclick="showPage('notifications')">🔔 &nbsp;Notifications</a>
+  </nav>
+  <div class="sidebar-footer" id="sidebar-footer">🟢 Connected · localhost:8000</div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Dashboard</div>
+    <div class="topbar-right">
+      <span class="api-badge" id="api-badge">● API Live</span>
+      <button class="btn btn-sm" onclick="refreshPage()">↻ Refresh</button>
+      <button class="btn btn-sm btn-primary" onclick="showPage('create')">+ New Document</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===================== DASHBOARD ===================== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total Documents</div><div class="stat-value" id="s-docs">—</div><div class="stat-sub">All documents</div></div>
+        <div class="stat-card"><div class="stat-label">Total Versions</div><div class="stat-value" id="s-vers">—</div><div class="stat-sub">Across all docs</div></div>
+        <div class="stat-card"><div class="stat-label">Notifications</div><div class="stat-value" id="s-notifs">0</div><div class="stat-sub">Smart alerts sent</div></div>
+        <div class="stat-card"><div class="stat-label">Latest Activity</div><div class="stat-value" style="font-size:13px;margin-top:6px" id="s-latest">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📄 Recent Documents</div>
+          <button class="btn btn-sm btn-primary" onclick="showPage('create')">+ Create New</button>
+        </div>
+        <div id="dash-docs-list"><div class="empty">Loading documents...</div></div>
+      </div>
+    </div>
+
+    <!-- ===================== ALL DOCUMENTS ===================== -->
+    <div class="page" id="page-documents">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📁 All Documents</div>
+          <span id="docs-count" style="font-size:12px;color:#888"></span>
+        </div>
+        <div id="all-docs-list"><div class="empty">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ===================== CREATE / NEW VERSION ===================== -->
+    <div class="page" id="page-create">
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tab active" onclick="switchTab('tab-create','create')">Create New Document</button>
+        <button class="tab" onclick="switchTab('tab-addver','create')">Add Version to Existing</button>
+      </div>
+
+      <div id="tab-create" class="tab-content">
+        <div class="card" style="border-top-left-radius:0;border-top-right-radius:0;border-top:none">
+          <div class="form-group">
+            <label class="form-label">Document Title *</label>
+            <input class="form-input" id="new-title" placeholder="e.g. NDA Agreement — Client A" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Document Content *</label>
+            <textarea class="form-input" id="new-content" style="min-height:160px" placeholder="Clause 1: Confidentiality&#10;Clause 2: Term of Agreement&#10;Clause 3: Obligations and Penalties..."></textarea>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-primary" onclick="createDocument()">✓ Create Document</button>
+            <button class="btn" onclick="showPage('documents')">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-addver" class="tab-content" style="display:none">
+        <div class="card" style="border-top-left-radius:0;border-top-right-radius:0;border-top:none">
+          <div class="form-group">
+            <label class="form-label">Select Document *</label>
+            <select class="form-input" id="ver-doc-sel" onchange="loadCurrentContent()">
+              <option value="">— Choose document —</option>
+            </select>
+          </div>
+          <div id="current-content-preview" style="display:none;margin-bottom:16px">
+            <div class="form-label" style="display:block;margin-bottom:6px">Current Version Content</div>
+            <div id="cur-content-box" style="background:#f8f8f4;border:1px solid #e8e8e2;border-radius:8px;padding:12px;font-size:12px;font-family:'Courier New',monospace;max-height:100px;overflow-y:auto;color:#555;white-space:pre-wrap"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Updated Content *</label>
+            <textarea class="form-input" id="ver-content" style="min-height:160px" placeholder="Paste the updated document content here..."></textarea>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-success" onclick="addNewVersion()">✓ Save New Version</button>
+            <button class="btn" onclick="showPage('documents')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== VERSION HISTORY ===================== -->
+    <div class="page" id="page-versions">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Version History</div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label class="form-label">Select Document</label>
+          <select class="form-input" id="hist-doc-sel" onchange="loadVersionHistory()">
+            <option value="">— Choose document —</option>
+          </select>
+        </div>
+        <div id="version-history-list"><div class="empty">Select a document to view its version history.</div></div>
+      </div>
+    </div>
+
+    <!-- ===================== COMPARE ===================== -->
+    <div class="page" id="page-compare">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔍 Compare Two Versions</div></div>
+        <div class="three-col" style="margin-bottom:16px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Document</label>
+            <select class="form-input" id="cmp-doc" onchange="loadCmpVersions()">
+              <option value="">— Choose —</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Version 1 (Before)</label>
+            <select class="form-input" id="cmp-v1"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Version 2 (After)</label>
+            <select class="form-input" id="cmp-v2"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="runCompare()">🔍 Run Comparison</button>
+      </div>
+      <div id="diff-result"></div>
+    </div>
+
+    <!-- ===================== NOTIFICATIONS ===================== -->
+    <div class="page" id="page-notifications">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔔 Smart Notification Log</div>
+          <button class="btn btn-sm btn-danger" onclick="clearNotifs()">Clear All</button>
+        </div>
+        <div style="background:#E6F1FB;border-radius:8px;padding:12px 16px;font-size:12px;color:#185FA5;margin-bottom:16px;line-height:1.6">
+          ℹ &nbsp;Notifications only fire when document content changes by <strong>more than 5%</strong>. Minor edits are silently ignored.
+        </div>
+        <div id="notif-list"><div class="empty">No notifications yet.</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- Rename Modal -->
+<div class="modal-overlay" id="rename-modal">
+  <div class="modal">
+    <div class="modal-title">✏ Rename Document</div>
+    <div class="form-group">
+      <label class="form-label">New Title</label>
+      <input class="form-input" id="rename-input" placeholder="Enter new title..." />
+      <input type="hidden" id="rename-doc-id" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitRename()">Save Title</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:8000/api';
+let allDocs = [];
+let notifLog = JSON.parse(localStorage.getItem('notifLog')||'[]');
+const pageTitles = {dashboard:'Dashboard',documents:'All Documents',create:'New Document',versions:'Version History',compare:'Compare Versions',notifications:'Notifications'};
+
+// ── Utilities ──────────────────────────────────────────
+function toast(msg, ok=true){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=ok?'#185FA5':'#A32D2D';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('page-title').textContent=pageTitles[name]||name;
+  const navItems=document.querySelectorAll('.nav-item');
+  const idx={dashboard:0,documents:1,create:2,versions:3,compare:4,notifications:5};
+  if(idx[name]!==undefined) navItems[idx[name]].classList.add('active');
+  if(name==='dashboard') loadDashboard();
+  if(name==='documents') loadAllDocs();
+  if(name==='create') populateDocDropdowns();
+  if(name==='versions') populateHistDropdown();
+  if(name==='compare') populateCmpDropdown();
+  if(name==='notifications') renderNotifs();
+}
+
+function switchTab(tabId, page){
+  document.querySelectorAll(`#page-${page} .tab-content`).forEach(t=>t.style.display='none');
+  document.querySelectorAll(`#page-${page} .tab`).forEach(t=>t.classList.remove('active'));
+  document.getElementById(tabId).style.display='block';
+  event.target.classList.add('active');
+}
+
+function refreshPage(){
+  const active=document.querySelector('.page.active').id.replace('page-','');
+  showPage(active);
+  toast('Refreshed!');
+}
+
+function closeModal(){
+  document.getElementById('rename-modal').classList.remove('open');
+}
+
+function clearNotifs(){
+  notifLog=[];
+  localStorage.setItem('notifLog','[]');
+  renderNotifs();
+  document.getElementById('s-notifs').textContent='0';
+}
+
+// ── API Calls ──────────────────────────────────────────
+async function apiFetch(url, opts={}){
+  try{
+    const r=await fetch(API+url, opts);
+    return {ok:r.ok, status:r.status, data:await r.json()};
+  }catch(e){
+    setOffline();
+    return {ok:false, error:e.message};
+  }
+}
+
+function setOffline(){
+  const b=document.getElementById('api-badge');
+  b.textContent='● API Offline';
+  b.style.background='#FCEBEB';
+  b.style.color='#A32D2D';
+  document.getElementById('sidebar-footer').textContent='🔴 Disconnected · localhost:8000';
+}
+
+// ── Load Data ──────────────────────────────────────────
+async function fetchAllDocs(){
+  const res=await apiFetch('/documents/');
+  if(res.ok){ allDocs=res.data.documents||[]; return allDocs; }
+  return [];
+}
+
+async function loadDashboard(){
+  const docs=await fetchAllDocs();
+  let totalVers=0; docs.forEach(d=>totalVers+=(d.version_count||0));
+  document.getElementById('s-docs').textContent=docs.length;
+  document.getElementById('s-vers').textContent=totalVers;
+  document.getElementById('s-notifs').textContent=notifLog.length;
+  document.getElementById('s-latest').textContent=docs.length ? docs[0].title.substring(0,18)+'…' : 'None yet';
+  const el=document.getElementById('dash-docs-list');
+  if(!docs.length){el.innerHTML='<div class="empty">No documents yet. Click "+ Create New" to get started.</div>';return;}
+  el.innerHTML=docs.slice(0,8).map(d=>docRow(d)).join('');
+}
+
+async function loadAllDocs(){
+  const docs=await fetchAllDocs();
+  document.getElementById('docs-count').textContent=docs.length+' documents';
+  const el=document.getElementById('all-docs-list');
+  if(!docs.length){el.innerHTML='<div class="empty">No documents found.</div>';return;}
+  el.innerHTML=docs.map(d=>docRow(d,true)).join('');
+}
+
+function docRow(d, showId=false){
+  return `<div class="doc-row">
+    <div class="doc-icon">📄</div>
+    <div class="doc-info">
+      <div class="doc-title">${d.title}</div>
+      <div class="doc-meta">${showId?'ID: '+d.id+' &nbsp;|&nbsp; ':''}by ${d.created_by_username||'—'} &nbsp;|&nbsp; ${new Date(d.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+    </div>
+    <span class="version-pill">v${d.version_count}</span>
+    <div class="doc-actions">
+      <button class="btn btn-sm" onclick="quickViewVersions(${d.id})">History</button>
+      <button class="btn btn-sm" onclick="openRename(${d.id},'${d.title.replace(/'/g,"\\'")}')">Rename</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteDoc(${d.id},'${d.title.replace(/'/g,"\\'")}')">Delete</button>
+    </div>
+  </div>`;
+}
+
+function populateDocDropdowns(){
+  const sel=document.getElementById('ver-doc-sel');
+  sel.innerHTML='<option value="">— Choose document —</option>'+allDocs.map(d=>`<option value="${d.id}">${d.title}</option>`).join('');
+}
+
+async function loadCurrentContent(){
+  const id=document.getElementById('ver-doc-sel').value;
+  const box=document.getElementById('current-content-preview');
+  if(!id){box.style.display='none';return;}
+  const res=await apiFetch('/documents/'+id+'/');
+  if(res.ok && res.data.latest_content){
+    document.getElementById('cur-content-box').textContent=res.data.latest_content;
+    box.style.display='block';
+  }
+}
+
+async function populateHistDropdown(){
+  await fetchAllDocs();
+  const sel=document.getElementById('hist-doc-sel');
+  sel.innerHTML='<option value="">— Choose document —</option>'+allDocs.map(d=>`<option value="${d.id}">${d.title} (v${d.version_count})</option>`).join('');
+}
+
+async function loadVersionHistory(){
+  const id=document.getElementById('hist-doc-sel').value;
+  const el=document.getElementById('version-history-list');
+  if(!id){el.innerHTML='<div class="empty">Select a document.</div>';return;}
+  el.innerHTML='<div class="empty">Loading...</div>';
+  const res=await apiFetch('/documents/'+id+'/versions/');
+  if(!res.ok){el.innerHTML='<div class="empty">Error loading versions.</div>';return;}
+  const versions=[...(res.data.versions||[])].reverse();
+  if(!versions.length){el.innerHTML='<div class="empty">No versions found.</div>';return;}
+  el.innerHTML=versions.map(v=>`
+    <div class="ver-row">
+      <div class="ver-num">v${v.version_number}</div>
+      <div class="ver-info">
+        <div class="ver-title">Version ${v.version_number} ${v.version_number===versions.length?'<span style="background:#EAF3DE;color:#3B6D11;font-size:10px;padding:2px 7px;border-radius:20px;margin-left:6px">Latest</span>':''}</div>
+        <div class="ver-meta">by ${v.created_by_username||'—'} &nbsp;|&nbsp; ${new Date(v.created_at).toLocaleString('en-IN')}</div>
+        <div class="ver-preview">${(v.content||'').substring(0,120)}...</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${versions.length>1?`<button class="btn btn-sm btn-danger" onclick="deleteVersion(${v.id},${v.version_number})">Delete</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+async function populateCmpDropdown(){
+  await fetchAllDocs();
+  const sel=document.getElementById('cmp-doc');
+  sel.innerHTML='<option value="">— Choose document —</option>'+allDocs.map(d=>`<option value="${d.id}">${d.title}</option>`).join('');
+}
+
+async function loadCmpVersions(){
+  const id=document.getElementById('cmp-doc').value;
+  if(!id)return;
+  const res=await apiFetch('/documents/'+id+'/versions/');
+  if(!res.ok)return;
+  const versions=res.data.versions||[];
+  const opts=versions.map(v=>`<option value="${v.version_number}">v${v.version_number} — ${new Date(v.created_at).toLocaleDateString()}</option>`).join('');
+  document.getElementById('cmp-v1').innerHTML=opts;
+  document.getElementById('cmp-v2').innerHTML=opts;
+  if(versions.length>1) document.getElementById('cmp-v2').selectedIndex=versions.length-1;
+}
+
+async function quickViewVersions(docId){
+  showPage('versions');
+  await populateHistDropdown();
+  document.getElementById('hist-doc-sel').value=docId;
+  loadVersionHistory();
+}
+
+// ── Actions ────────────────────────────────────────────
+async function createDocument(){
+  const title=document.getElementById('new-title').value.trim();
+  const content=document.getElementById('new-content').value.trim();
+  if(!title){toast('Please enter a document title.',false);return;}
+  if(!content){toast('Please enter document content.',false);return;}
+  const res=await apiFetch('/documents/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,content,created_by:1})});
+  if(res.ok){
+    toast('✓ Document created successfully!');
+    document.getElementById('new-title').value='';
+    document.getElementById('new-content').value='';
+    showPage('documents');
+  } else {
+    toast('Error: '+(res.data?.errors ? JSON.stringify(res.data.errors) : 'Could not create document.'),false);
+  }
+}
+
+async function addNewVersion(){
+  const docId=document.getElementById('ver-doc-sel').value;
+  const content=document.getElementById('ver-content').value.trim();
+  if(!docId){toast('Please select a document.',false);return;}
+  if(!content){toast('Please enter the updated content.',false);return;}
+  const res=await apiFetch('/documents/'+docId+'/',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,created_by:1})});
+  if(res.ok){
+    const vNum=res.data.version_number;
+    toast('✓ Version v'+vNum+' created!');
+    addNotif(`Document updated to version ${vNum}`,true);
+    document.getElementById('ver-content').value='';
+    document.getElementById('current-content-preview').style.display='none';
+    showPage('documents');
+  } else {
+    toast('Error creating version.',false);
+  }
+}
+
+async function runCompare(){
+  const docId=document.getElementById('cmp-doc').value;
+  const v1=document.getElementById('cmp-v1').value;
+  const v2=document.getElementById('cmp-v2').value;
+  if(!docId){toast('Please select a document.',false);return;}
+  if(v1===v2){toast('Please select two different versions.',false);return;}
+  const el=document.getElementById('diff-result');
+  el.innerHTML='<div class="empty">⏳ Comparing versions...</div>';
+  const res=await apiFetch('/documents/'+docId+'/compare/?v1='+v1+'&v2='+v2);
+  if(!res.ok){el.innerHTML='<div class="empty">Error loading comparison.</div>';return;}
+  const diff=res.data.diff;
+  const s=diff.summary||{};
+  let html=`<div class="diff-box">
+    <div class="diff-header">
+      <span style="font-size:13px;font-weight:600">Version ${v1} → Version ${v2} &nbsp;·&nbsp; <span style="font-weight:400;color:#888">${res.data.document_title}</span></span>
+      <span style="font-size:12px;color:#888">Similarity: <strong>${s.similarity_percent}%</strong></span>
+    </div>
+    <div class="diff-body">
+      <div class="diff-summary">
+        <span class="diff-tag" style="background:#EAF3DE;color:#3B6D11">+ ${s.added_count} added</span>
+        <span class="diff-tag" style="background:#FCEBEB;color:#A32D2D">− ${s.removed_count} removed</span>
+        <span class="diff-tag" style="background:#FAEEDA;color:#854F0B">~ ${s.modified_count} modified</span>
+        <span class="diff-tag" style="background:#f0f0e8;color:#666">= ${s.unchanged_count} unchanged</span>
+      </div>`;
+  if(!diff.added.length && !diff.removed.length && !diff.modified.length){
+    html+='<div class="empty">✓ Versions are identical — no changes found.</div>';
+  } else {
+    if(diff.removed.length){
+      html+='<div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 6px">Removed</div>';
+      html+=diff.removed.map(l=>`<div class="diff-removed">− ${l||'&nbsp;'}</div>`).join('');
+    }
+    if(diff.added.length){
+      html+='<div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 6px">Added</div>';
+      html+=diff.added.map(l=>`<div class="diff-added">+ ${l||'&nbsp;'}</div>`).join('');
+    }
+    if(diff.modified.length){
+      html+='<div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 6px">Modified</div>';
+      html+=diff.modified.map(m=>`
+        <div class="diff-modified-from">Before: ${m.from||''}</div>
+        <div class="diff-modified-to">After:&nbsp; ${m.to||''}</div>`).join('');
+    }
+    if(diff.unchanged.length){
+      html+=`<div style="font-size:11px;color:#bbb;margin-top:10px;padding:6px 12px;background:#fafaf8;border-radius:6px;font-family:'Courier New',monospace">... ${diff.unchanged.length} unchanged lines hidden</div>`;
+    }
+  }
+  html+='</div></div>';
+  el.innerHTML=html;
+}
+
+async function deleteDoc(id, title){
+  if(!confirm(`Delete "${title}" and ALL its versions?\n\nThis cannot be undone.`))return;
+  const res=await apiFetch('/documents/'+id+'/',{method:'DELETE'});
+  if(res.ok){toast('Document deleted.');loadAllDocs();}
+  else toast('Error deleting document.',false);
+}
+
+async function deleteVersion(id, num){
+  if(!confirm(`Delete version v${num}?\n\nOther versions will be preserved.`))return;
+  const res=await apiFetch('/versions/'+id+'/',{method:'DELETE'});
+  if(res.ok){toast('Version v'+num+' deleted.');loadVersionHistory();}
+  else toast(res.data?.error||'Cannot delete this version.',false);
+}
+
+function openRename(id, currentTitle){
+  document.getElementById('rename-input').value=currentTitle;
+  document.getElementById('rename-doc-id').value=id;
+  document.getElementById('rename-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('rename-input').focus(),100);
+}
+
+async function submitRename(){
+  const id=document.getElementById('rename-doc-id').value;
+  const title=document.getElementById('rename-input').value.trim();
+  if(!title){toast('Title cannot be empty.',false);return;}
+  const res=await apiFetch('/documents/'+id+'/title/',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title})});
+  if(res.ok){
+    toast('✓ Title updated!');
+    closeModal();
+    loadAllDocs();
+  } else {
+    toast('Error updating title.',false);
+  }
+}
+
+// ── Notifications ──────────────────────────────────────
+function addNotif(text, significant){
+  notifLog.unshift({text, significant, time:new Date().toLocaleString('en-IN')});
+  localStorage.setItem('notifLog', JSON.stringify(notifLog.slice(0,50)));
+  document.getElementById('s-notifs').textContent=notifLog.length;
+}
+
+function renderNotifs(){
+  const el=document.getElementById('notif-list');
+  document.getElementById('s-notifs').textContent=notifLog.length;
+  if(!notifLog.length){
+    el.innerHTML=`<div class="notif-item">
+      <div class="notif-dot skipped"></div>
+      <div>
+        <div class="notif-text">No notifications yet.</div>
+        <div class="notif-time">Notifications will appear here when documents are significantly updated (&gt;5% change).</div>
+      </div>
+    </div>`;
+    return;
+  }
+  el.innerHTML=notifLog.map(n=>`
+    <div class="notif-item">
+      <div class="notif-dot ${n.significant?'':'skipped'}"></div>
+      <div style="flex:1">
+        <div class="notif-text">
+          ${n.text}
+          <span class="notif-badge ${n.significant?'notif-sent':'notif-skip'}">${n.significant?'Sent':'Skipped'}</span>
+        </div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+// Close modal on overlay click
+document.getElementById('rename-modal').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+
+// Enter key on rename input
+document.getElementById('rename-input').addEventListener('keydown',function(e){
+  if(e.key==='Enter')submitRename();
+});
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>
